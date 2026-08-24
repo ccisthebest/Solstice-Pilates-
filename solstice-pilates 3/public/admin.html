@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Solstice Pilates</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .tabs{display:flex;gap:.5rem;margin:1.5rem 0;flex-wrap:wrap;}
+  .tab{padding:.5rem 1rem;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600;font-size:.85rem;}
+  .tab.active{background:var(--text);color:var(--bg);border-color:var(--text);}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .token-gate{max-width:26rem;margin:6rem auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m);padding:2rem;}
+</style>
+</head>
+<body>
+<div class="wrap" id="app" style="display:none;padding-bottom:4rem;">
+  <header style="position:static;border:none;">
+    <div class="nav-row" style="padding:1.5rem 0;height:auto;">
+      <span class="wordmark">Solstice — Admin</span>
+      <button class="btn btn-ghost" onclick="logout()">Log out</button>
+    </div>
+  </header>
+
+  <div class="stat-grid" id="statGrid"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="bookings">Bookings</button>
+    <button class="tab" data-panel="waitlist">Waitlist</button>
+    <button class="tab" data-panel="orders">Orders</button>
+    <button class="tab" data-panel="messages">Messages</button>
+    <button class="tab" data-panel="inventory">Inventory</button>
+  </div>
+
+  <div class="panel active" id="panel-bookings">
+    <div class="export-row"><a class="btn btn-ghost" id="exportBookings" href="#">Export CSV</a></div>
+    <div class="table-scroll"><table><thead><tr><th>Class</th><th>When</th><th>Guest</th><th>Email</th><th>Phone</th><th>Booked</th><th>Source</th></tr></thead>
+    <tbody id="bookingsBody"></tbody></table></div>
+  </div>
+
+  <div class="panel" id="panel-waitlist">
+    <div class="table-scroll"><table><thead><tr><th>Class</th><th>When</th><th>Guest</th><th>Email</th><th>Joined</th><th>Status</th></tr></thead>
+    <tbody id="waitlistBody"></tbody></table></div>
+  </div>
+
+  <div class="panel" id="panel-orders">
+    <div class="export-row"><a class="btn btn-ghost" id="exportOrders" href="#">Export CSV</a></div>
+    <div class="table-scroll"><table><thead><tr><th>#</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Created</th></tr></thead>
+    <tbody id="ordersBody"></tbody></table></div>
+  </div>
+
+  <div class="panel" id="panel-messages">
+    <div class="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Message</th><th>When</th></tr></thead>
+    <tbody id="messagesBody"></tbody></table></div>
+  </div>
+
+  <div class="panel" id="panel-inventory">
+    <div class="table-scroll"><table><thead><tr><th>Product</th><th>Price</th><th>Stock left</th></tr></thead>
+    <tbody id="inventoryBody"></tbody></table></div>
+  </div>
+</div>
+
+<div class="token-gate" id="gate">
+  <h2>Admin sign-in</h2>
+  <p class="lede">Enter the admin token printed in the server console on startup (or set as <span class="num">ADMIN_TOKEN</span> in your .env).</p>
+  <div class="form-grid" style="margin-top:1rem;">
+    <input id="tokenInput" type="password" placeholder="Admin token">
+    <button class="btn btn-solid" onclick="login()">Enter</button>
+    <div id="gateMsg"></div>
+  </div>
+</div>
+
+<script>
+  var TOKEN_KEY = 'solstice_admin_token';
+
+  function getToken(){ try { return localStorage.getItem(TOKEN_KEY); } catch(e){ return null; } }
+  function setToken(t){ try { localStorage.setItem(TOKEN_KEY, t); } catch(e){} }
+  function clearToken(){ try { localStorage.removeItem(TOKEN_KEY); } catch(e){} }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  function api(path){
+    return fetch('/api/admin/' + path, { headers: { 'x-admin-token': getToken() } })
+      .then(function(r){ if(r.status === 401) throw new Error('unauthorized'); return r.json(); });
+  }
+
+  function fmtMoney(cents){ return '$' + (cents/100).toFixed(2); }
+  function fmtWhen(iso){ return new Date(iso).toLocaleString('en-AU', { timeZone:'Australia/Perth', dateStyle:'medium', timeStyle:'short' }); }
+
+  function loadSummary(){
+    api('summary').then(function(s){
+      var cards = [
+        { label: "Today's bookings", value: s.todaysBookings, alert: false },
+        { label: 'Revenue (7 days)', value: fmtMoney(s.weekRevenueCents), alert: false },
+        { label: 'Low stock items', value: s.lowStock, alert: s.lowStock > 0 },
+        { label: 'On waitlists', value: s.waitlisted, alert: false },
+        { label: 'Stale pending orders', value: s.pendingOrders, alert: s.pendingOrders > 0 },
+      ];
+      document.getElementById('statGrid').innerHTML = cards.map(function(c){
+        return '<div class="stat-card' + (c.alert ? ' alert' : '') + '"><div class="stat-value num">' + c.value + '</div><div class="stat-label">' + c.label + '</div></div>';
+      }).join('');
+    });
+  }
+
+  function loadAll(){
+    loadSummary();
+    api('bookings').then(function(rows){
+      document.getElementById('bookingsBody').innerHTML = rows.map(function(b){
+        return '<tr><td>'+esc(b.class_name)+'</td><td>'+fmtWhen(b.starts_at)+'</td><td>'+esc(b.name)+'</td><td>'+esc(b.email)+'</td><td>'+esc(b.phone||'—')+'</td><td>'+fmtWhen(b.created_at)+'</td><td>'+(b.cancelled ? '<span class="badge pending">cancelled</span>' : (b.from_waitlist ? '<span class="badge paid">waitlist</span>' : '—'))+'</td></tr>';
+      }).join('') || '<tr><td colspan="7">No bookings yet.</td></tr>';
+    });
+    api('waitlist').then(function(rows){
+      document.getElementById('waitlistBody').innerHTML = rows.map(function(w){
+        return '<tr><td>'+esc(w.class_name)+'</td><td>'+fmtWhen(w.starts_at)+'</td><td>'+esc(w.name)+'</td><td>'+esc(w.email)+'</td><td>'+fmtWhen(w.created_at)+'</td><td>'+(w.promoted ? '<span class="badge paid">promoted</span>' : '<span class="badge pending">waiting</span>')+'</td></tr>';
+      }).join('') || '<tr><td colspan="6">No one on a waitlist right now.</td></tr>';
+    });
+    api('orders').then(function(rows){
+      document.getElementById('ordersBody').innerHTML = rows.map(function(o){
+        var items = o.items.map(function(i){ return i.qty+'× '+esc(i.name); }).join(', ');
+        return '<tr><td>#'+o.id+'</td><td>'+esc(o.customer_name)+'<br><span class="lede">'+esc(o.email)+'</span></td><td>'+items+'</td><td class="num">'+fmtMoney(o.total_cents)+'</td><td><span class="badge '+o.status+'">'+o.status+'</span></td><td>'+fmtWhen(o.created_at)+'</td></tr>';
+      }).join('') || '<tr><td colspan="6">No orders yet.</td></tr>';
+    });
+    api('messages').then(function(rows){
+      document.getElementById('messagesBody').innerHTML = rows.map(function(m){
+        return '<tr><td>'+esc(m.name)+'</td><td>'+esc(m.email)+'</td><td>'+esc(m.message)+'</td><td>'+fmtWhen(m.created_at)+'</td></tr>';
+      }).join('') || '<tr><td colspan="4">No messages yet.</td></tr>';
+    });
+    api('products').then(function(rows){
+      document.getElementById('inventoryBody').innerHTML = rows.map(function(p){
+        return '<tr><td>'+p.emoji+' '+esc(p.name)+'</td><td class="num">'+fmtMoney(p.price_cents)+'</td><td class="num">'+p.stock_qty+(p.stock_qty < 5 ? ' <span class="badge pending">low</span>' : '')+'</td></tr>';
+      }).join('');
+    });
+    var t = getToken();
+    document.getElementById('exportBookings').href = '/api/admin/bookings.csv?token=' + encodeURIComponent(t);
+    document.getElementById('exportOrders').href = '/api/admin/orders.csv?token=' + encodeURIComponent(t);
+  }
+
+  function login(){
+    var t = document.getElementById('tokenInput').value.trim();
+    if(!t){ return; }
+    setToken(t);
+    checkAuth();
+  }
+  function logout(){ clearToken(); checkAuth(); }
+
+  function checkAuth(){
+    if(!getToken()){ showGate(); return; }
+    api('bookings').then(function(){
+      document.getElementById('gate').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadAll();
+    }).catch(function(){ showGate('Invalid token.'); });
+  }
+  function showGate(msg){
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('gate').style.display = 'block';
+    document.getElementById('gateMsg').innerHTML = msg ? '<div class="msg error">'+msg+'</div>' : '';
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(tab){
+    tab.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+      document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+    });
+  });
+
+  checkAuth();
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Checkout — Solstice Pilates</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m);padding:2.5rem;max-width:26rem;width:92%;box-shadow:var(--shadow);}
+  .banner{background:var(--accent-2);color:#fff;font-size:.78rem;font-weight:700;text-align:center;padding:.5rem;border-radius:999px;margin-bottom:1.5rem;letter-spacing:.03em;}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="banner">TEST MODE — no real card is charged</div>
+    <h2>Confirm payment</h2>
+    <p class="lede" id="orderSummary">Loading order…</p>
+    <div class="form-grid" style="margin-top:1.5rem;">
+      <div class="field"><label>Card number</label><input value="4242 4242 4242 4242" disabled></div>
+      <div class="field"><label>Expiry / CVC</label><input value="12/29 · 123" disabled></div>
+      <button class="btn btn-solid" id="payBtn">Pay now</button>
+      <div id="payMsg"></div>
+    </div>
+  </div>
+<script>
+  var params = new URLSearchParams(window.location.search);
+  var orderId = params.get('order');
+  fetch('/api/orders/' + orderId).then(function(r){return r.json();}).then(function(order){
+    document.getElementById('orderSummary').textContent = 'Order #' + order.id + ' — total $' + (order.total_cents/100).toFixed(2) + ' for ' + order.customer_name + '.';
+  });
+  document.getElementById('payBtn').addEventListener('click', function(){
+    var btn = this;
+    btn.disabled = true; btn.textContent = 'Processing…';
+    setTimeout(function(){
+      fetch('/api/orders/' + orderId + '/confirm-test', { method: 'POST' })
+        .then(function(r){ return r.json().then(function(d){ return {ok:r.ok, data:d}; }); })
+        .then(function(res){
+          if(!res.ok){ document.getElementById('payMsg').innerHTML = '<div class="msg error">'+res.data.error+'</div>'; btn.disabled=false; btn.textContent='Pay now'; return; }
+          window.location.href = '/order-confirmed.html?order=' + orderId;
+        });
+    }, 1200); // simulated processing delay
+  });
+</script>
+</body>
+</html>

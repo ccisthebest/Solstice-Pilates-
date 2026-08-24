@@ -1,0 +1,17 @@
+{
+  "name": "solstice-pilates",
+  "version": "1.0.0",
+  "description": "Solstice Pilates & Movement — booking, shop, and admin dashboard.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/app.test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "stripe": "^22.5.0"
+  }
+}

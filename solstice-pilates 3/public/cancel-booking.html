@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manage Booking — Solstice Pilates</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>body{display:flex;align-items:center;justify-content:center;min-height:100vh;} .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m);padding:2.5rem;max-width:28rem;width:92%;box-shadow:var(--shadow);}</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <p class="eyebrow">Manage booking</p>
+    <div id="content"><p class="lede">Loading your booking…</p></div>
+  </div>
+<script>
+  var token = new URLSearchParams(window.location.search).get('token');
+  var contentEl = document.getElementById('content');
+
+  function render(booking){
+    if (booking.cancelled) {
+      contentEl.innerHTML = '<h2>Already cancelled</h2><p class="lede">This booking for <strong>' + booking.class_name + '</strong> has already been cancelled. No action needed.</p><a href="/" class="btn btn-ghost">Back to site</a>';
+      return;
+    }
+    var when = new Date(booking.starts_at).toLocaleString('en-AU', { timeZone: 'Australia/Perth', dateStyle: 'full', timeStyle: 'short' });
+    contentEl.innerHTML =
+      '<h2>' + booking.class_name + '</h2>' +
+      '<p class="lede">' + when + ' with ' + booking.instructor + ', booked under ' + booking.name + '.</p>' +
+      '<button class="btn btn-solid" id="cancelBtn" style="margin-top:1.5rem;">Cancel this booking</button>' +
+      '<div id="msg" style="margin-top:1rem;"></div>';
+    document.getElementById('cancelBtn').addEventListener('click', function(){
+      var btn = this;
+      btn.disabled = true; btn.textContent = 'Cancelling…';
+      fetch('/api/bookings/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token }) })
+        .then(function(r){ return r.json().then(function(d){ return {ok:r.ok, data:d}; }); })
+        .then(function(res){
+          if (!res.ok) {
+            document.getElementById('msg').innerHTML = '<div class="msg error">' + res.data.error + '</div>';
+            btn.disabled = false; btn.textContent = 'Cancel this booking';
+            return;
+          }
+          contentEl.innerHTML = '<h2>Booking cancelled</h2><p class="lede">You\'re all set — that spot has been released' + (res.data.promotedFromWaitlist ? ' and offered to the next person on the waitlist' : '') + '.</p><a href="/" class="btn btn-ghost">Back to site</a>';
+        });
+    });
+  }
+
+  if (!token) {
+    contentEl.innerHTML = '<h2>Missing link</h2><p class="lede">This page needs a booking link from your confirmation email.</p><a href="/" class="btn btn-ghost">Back to site</a>';
+  } else {
+    fetch('/api/bookings/lookup?token=' + encodeURIComponent(token))
+      .then(function(r){ if (!r.ok) throw new Error('not found'); return r.json(); })
+      .then(render)
+      .catch(function(){
+        contentEl.innerHTML = '<h2>Booking not found</h2><p class="lede">This link may be out of date. Contact us if you need help.</p><a href="/" class="btn btn-ghost">Back to site</a>';
+      });
+  }
+</script>
+</body>
+</html>

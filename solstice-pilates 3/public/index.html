@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solstice Pilates & Movement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap nav-row">
+    <a href="#top" class="wordmark">Solstice</a>
+    <nav class="links">
+      <a href="#classes">Classes</a>
+      <a href="#shop">Shop</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button id="cartBtn" onclick="openCart()">Cart<span id="cartCount">0</span></button>
+  </div>
+</header>
+
+<div id="top"></div>
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Subiaco, Perth</p>
+    <h1>Reformer &amp; mat pilates,<br>taught properly.</h1>
+    <p class="lede">Small classes, real instructors, a studio that actually tells you how many spots are left before you book — because it checks.</p>
+    <div class="hero-cta">
+      <a href="#classes" class="btn btn-solid">See this week's classes</a>
+      <a href="#shop" class="btn btn-ghost">Visit the shop</a>
+    </div>
+  </div>
+</section>
+
+<section id="classes">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">This week</p>
+      <h2>Upcoming classes</h2>
+      <p class="lede">Seats shown below are live — booked directly against the studio's actual capacity, not a guess.</p>
+    </div>
+    <div class="class-list" id="classList">
+      <p class="lede">Loading classes…</p>
+    </div>
+  </div>
+</section>
+
+<section id="shop" style="background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Studio shop</p>
+      <h2>Gear worth owning</h2>
+    </div>
+    <div class="product-grid" id="productGrid">
+      <p class="lede">Loading products…</p>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Get in touch</p>
+      <h2>Questions before you book?</h2>
+    </div>
+    <form class="form-grid" id="contactForm">
+      <div class="field"><label for="cName">Name</label><input id="cName" required></div>
+      <div class="field"><label for="cEmail">Email</label><input id="cEmail" type="email" required></div>
+      <div class="field"><label for="cMessage">Message</label><textarea id="cMessage" required></textarea></div>
+      <div><button class="btn btn-solid" type="submit">Send message</button></div>
+      <div id="contactMsg"></div>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Solstice Pilates &amp; Movement</strong> — 22 Rokeby Road, Subiaco WA 6008 · (08) 6142 0087</p>
+  </div>
+</footer>
+
+<!-- Booking modal -->
+<div class="modal-backdrop" id="bookModal" style="display:none;">
+  <div class="modal">
+    <button class="modal-close" onclick="closeBookModal()">×</button>
+    <h3 id="bookModalTitle">Book class</h3>
+    <p class="lede" id="bookModalMeta"></p>
+    <form class="form-grid" id="bookForm" style="margin-top:1rem;">
+      <div class="field"><label for="bName">Name</label><input id="bName" required></div>
+      <div class="field"><label for="bEmail">Email</label><input id="bEmail" type="email" required></div>
+      <div class="field"><label for="bPhone">Phone (optional)</label><input id="bPhone"></div>
+      <button class="btn btn-solid" type="submit" id="bookSubmitBtn">Confirm booking</button>
+      <div id="bookMsg"></div>
+    </form>
+    <div id="bookSuccess" style="display:none;margin-top:1rem;"></div>
+  </div>
+</div>
+
+<div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+<!-- Cart drawer -->
+<div class="cart-drawer" id="cartDrawer">
+  <button class="modal-close" onclick="closeCart()">×</button>
+  <h3>Your cart</h3>
+  <div id="cartItems" style="flex:1;overflow-y:auto;"></div>
+  <div class="cart-total"><span>Total</span><span class="num" id="cartTotal">$0.00</span></div>
+  <form id="checkoutForm" style="margin-top:1rem;display:flex;flex-direction:column;gap:.75rem;">
+    <div class="field"><label for="coName">Name</label><input id="coName" required></div>
+    <div class="field"><label for="coEmail">Email</label><input id="coEmail" type="email" required></div>
+    <button class="btn btn-solid" type="submit" id="checkoutBtn">Checkout</button>
+    <div id="checkoutMsg"></div>
+  </form>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

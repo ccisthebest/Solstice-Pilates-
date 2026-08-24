@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Confirmed — Solstice Pilates</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>body{display:flex;align-items:center;justify-content:center;min-height:100vh;} .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m);padding:2.5rem;max-width:28rem;width:92%;box-shadow:var(--shadow);}</style>
+</head>
+<body>
+  <div class="card">
+    <p class="eyebrow" id="statusLabel">Checking order…</p>
+    <h2>Thanks — order received.</h2>
+    <div id="details" class="lede">Loading…</div>
+    <a href="/" class="btn btn-ghost" style="margin-top:1.5rem;">Back to site</a>
+  </div>
+<script>
+  var orderId = new URLSearchParams(window.location.search).get('order');
+  fetch('/api/orders/' + orderId).then(function(r){return r.json();}).then(function(order){
+    document.getElementById('statusLabel').textContent = order.status === 'paid' ? 'Payment confirmed' : 'Awaiting payment';
+    document.getElementById('details').innerHTML =
+      'Order <strong>#' + order.id + '</strong> for ' + order.customer_name + ' — ' +
+      order.items.map(function(i){ return i.qty + '× ' + i.name; }).join(', ') +
+      '. Total <strong>$' + (order.total_cents/100).toFixed(2) + '</strong>. ' +
+      'A confirmation has been sent to ' + order.email + '.';
+  });
+</script>
+</body>
+</html>
